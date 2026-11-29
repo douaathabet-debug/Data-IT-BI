@@ -1,0 +1,18 @@
+services:
+  airflow:
+    build: .
+    container_name: jobmarket-airflow
+    command: standalone
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file:
+      - .env
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    volumes:
+      - airflow_home:/opt/airflow
+      - ./dags:/opt/airflow/dags
+      - ../:/opt/project
+
+volumes:
+  airflow_home:
