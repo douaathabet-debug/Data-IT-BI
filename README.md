@@ -99,11 +99,38 @@ Contrôles (`controle_qualite`) : salaires valides, champs obligatoires renseign
 
 ### Prérequis
 
-PostgreSQL, Docker Desktop et Power BI Desktop.
+- Git
+- PostgreSQL (avec `psql`) et pgAdmin
+- Docker Desktop
+- Power BI Desktop
 
-Créer la base `jobmarket_dw` et les schémas `bronze`, `silver` et `gold`.
+Sous Windows, si `psql` n'est pas reconnu, ajouter le dossier `bin` de PostgreSQL au PATH (par exemple `C:\Program Files\PostgreSQL\17\bin`).
 
-Dans le dossier `airflow`, créer un fichier `.env` contenant DB_HOST, DB_PORT, DB_NAME, DB_USER et DB_PASSWORD. Pour Docker, utiliser `host.docker.internal` comme DB_HOST.
+### 1. Récupérer le projet
+
+    git clone https://github.com/douaathabet-debug/Data-IT-BI.git
+    cd Data-IT-BI
+
+### 2. Créer la base et les schémas
+
+    psql -h localhost -U postgres -c "CREATE DATABASE jobmarket_dw"
+    psql -h localhost -U postgres -d jobmarket_dw -c "CREATE SCHEMA bronze; CREATE SCHEMA silver; CREATE SCHEMA gold;"
+
+### 3. Configurer la connexion
+
+Créer le fichier `airflow/.env` (non versionné) :
+
+    DB_HOST=host.docker.internal
+    DB_PORT=5432
+    DB_NAME=jobmarket_dw
+    DB_USER=postgres
+    DB_PASSWORD=votre_mot_de_passe
+
+### 4. Construire l'image Docker (dbt)
+
+Démarrer Docker Desktop, puis :
+
+    docker compose -f airflow/docker-compose.yml build
 
 ## 7. Étapes du pipeline
 
