@@ -24,6 +24,7 @@ https://www.kaggle.com/datasets/ruchi798/data-science-job-salaries
 - PostgreSQL, pgAdmin et psql : chargement et stockage des données.
 - dbt : transformations ELT en SQL et contrôle de qualité.
 - Docker : exécution de dbt.
+- PowerShell : orchestration du pipeline.
 - Power BI et DAX : visualisation et analyse décisionnelle.
 - GitHub : gestion du code source.
 
@@ -101,24 +102,17 @@ Contrôles (`controle_qualite`) : salaires valides, champs obligatoires renseign
 
 - Git
 - PostgreSQL (avec `psql`) et pgAdmin
-- Docker Desktop
+- Docker Desktop (démarré)
 - Power BI Desktop
-
-Sous Windows, si `psql` n'est pas reconnu, ajouter le dossier `bin` de PostgreSQL au PATH (par exemple `C:\Program Files\PostgreSQL\17\bin`).
 
 ### 1. Récupérer le projet
 
     git clone https://github.com/douaathabet-debug/Data-IT-BI.git
     cd Data-IT-BI
 
-### 2. Créer la base et les schémas
+### 2. Configurer la connexion
 
-    psql -h localhost -U postgres -c "CREATE DATABASE jobmarket_dw"
-    psql -h localhost -U postgres -d jobmarket_dw -c "CREATE SCHEMA bronze; CREATE SCHEMA silver; CREATE SCHEMA gold;"
-
-### 3. Configurer la connexion
-
-Créer le fichier `airflow/.env` (non versionné) :
+Créer le fichier `docker/.env` (non versionné) :
 
     DB_HOST=host.docker.internal
     DB_PORT=5432
@@ -126,33 +120,32 @@ Créer le fichier `airflow/.env` (non versionné) :
     DB_USER=postgres
     DB_PASSWORD=votre_mot_de_passe
 
-### 4. Construire l'image Docker (dbt)
+### 3. Construire l'image dbt
 
-Démarrer Docker Desktop, puis :
+    docker compose -f docker/docker-compose.yml build
 
-    docker compose -f airflow/docker-compose.yml build
+### 4. Lancer le pipeline
 
-## 7. Étapes du pipeline
+Depuis PowerShell, à la racine du projet :
 
-Les étapes sont lancées manuellement, dans cet ordre, depuis la racine du projet.
+    powershell -ExecutionPolicy RemoteSigned -File .\run_pipeline.ps1
 
-1. Bronze :
+Le script crée la base et les schémas s'ils n'existent pas.
 
-       psql -h localhost -U postgres -d jobmarket_dw -v ON_ERROR_STOP=1 -f load_bronze.sql
+### 5. Tableau de bord
 
-2. Silver :
+Ouvrir `Dashboard_Data_IT.pbix` dans Power BI Desktop et actualiser.
 
-       docker compose -f airflow/docker-compose.yml run --rm --no-deps --entrypoint /home/airflow/bi-venv/bin/dbt airflow run --select salaries_elt --project-dir /opt/project/jobmarket_bi --profiles-dir /opt/project/airflow/dbt_config
+## 7. Orchestration
 
-3. Gold :
+`run_pipeline.ps1` enchaîne les étapes et s'arrête à la première erreur :
 
-       psql -h localhost -U postgres -d jobmarket_dw -v ON_ERROR_STOP=1 -f create_dw.sql -f populate_dw.sql
+1. Bronze : chargement du CSV (`load_bronze.sql`).
+2. Silver : transformation dbt (`salaries_elt`).
+3. Gold : modèle en étoile (`create_dw.sql`, `populate_dw.sql`).
+4. Contrôle de qualité : test dbt (`controle_qualite`).
 
-4. Contrôle de qualité :
-
-       docker compose -f airflow/docker-compose.yml run --rm --no-deps --entrypoint /home/airflow/bi-venv/bin/dbt airflow test --select controle_qualite --project-dir /opt/project/jobmarket_bi --profiles-dir /opt/project/airflow/dbt_config
-
-5. Ouvrir `Dashboard_Data_IT.pbix` et actualiser.
+Le lancement est manuel : il n'y a pas de planification automatique.
 
 ## 8. Principaux résultats
 

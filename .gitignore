@@ -2,7 +2,7 @@
 .env.*
 !.env.example
 profiles.yml
-!airflow/dbt_config/profiles.yml
+!docker/dbt_config/profiles.yml
 __pycache__/
 *.pyc
 target/

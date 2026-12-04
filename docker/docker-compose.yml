@@ -1,0 +1,10 @@
+services:
+  dbt:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DBT_PROJECT_DIR: /opt/project/jobmarket_bi
+      DBT_PROFILES_DIR: /opt/project/docker/dbt_config
+    volumes:
+      - ../:/opt/project
