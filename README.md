@@ -22,6 +22,7 @@ https://www.kaggle.com/datasets/ruchi798/data-science-job-salaries
 
 - Power Query (Power BI) : exploration des données.
 - PostgreSQL, pgAdmin et psql : chargement et stockage des données.
+- Apache Hop : pipeline ETL (extraction, nettoyage, chargement).
 - dbt : transformations ELT en SQL et contrôle de qualité.
 - Docker : exécution de dbt.
 - PowerShell : orchestration du pipeline.
@@ -40,9 +41,17 @@ Le Data Warehouse contient quatre tables de dimensions et une table de faits.
 
 ### Flux des données
 
+Le projet met en œuvre deux approches :
+
+- ETL (Apache Hop) : les données sont nettoyées avant leur chargement dans `silver.salaries_etl_hop`.
+- ELT (dbt) : les données brutes sont chargées en Bronze puis transformées dans PostgreSQL (`silver.salaries_elt`), qui alimente la couche Gold.
+
+Les deux tables Silver contiennent les mêmes 565 lignes.
+
 ```mermaid
 flowchart LR
-    CSV[ds_salaries.csv] -->|psql| B[(Bronze<br/>607 lignes)]
+    CSV[ds_salaries.csv] -->|ETL Apache Hop| H[(Silver ETL<br/>565 lignes)]
+    CSV -->|psql| B[(Bronze<br/>607 lignes)]
     B -->|dbt| S[(Silver<br/>565 lignes)]
     S -->|SQL| G[(Gold<br/>modèle en étoile)]
     G --> P[Power BI]
@@ -104,6 +113,7 @@ Contrôles (`controle_qualite`) : salaires valides, champs obligatoires renseign
 - PostgreSQL (avec `psql`) et pgAdmin
 - Docker Desktop (démarré)
 - Power BI Desktop
+- Apache Hop 2.20 et Java 21 : décompresser Hop dans `%USERPROFILE%	ools\hop` (ou définir `HOP_HOME`) et le JDK 21 dans `%USERPROFILE%	ools` (ou définir `HOP_JAVA_HOME`)
 
 ### 1. Récupérer le projet
 
@@ -140,10 +150,11 @@ Ouvrir `Dashboard_Data_IT.pbix` dans Power BI Desktop et actualiser.
 
 `run_pipeline.ps1` enchaîne les étapes et s'arrête à la première erreur :
 
-1. Bronze : chargement du CSV (`load_bronze.sql`).
-2. Silver : transformation dbt (`salaries_elt`).
-3. Gold : modèle en étoile (`create_dw.sql`, `populate_dw.sql`).
-4. Contrôle de qualité : test dbt (`controle_qualite`).
+1. ETL : pipeline Apache Hop (`etl/pipelines/etl_salaries.hpl`).
+2. Bronze : chargement du CSV (`load_bronze.sql`).
+3. Silver : transformation dbt (`salaries_elt`).
+4. Gold : modèle en étoile (`create_dw.sql`, `populate_dw.sql`).
+5. Contrôle de qualité : test dbt (`controle_qualite`).
 
 Le lancement est manuel : il n'y a pas de planification automatique.
 

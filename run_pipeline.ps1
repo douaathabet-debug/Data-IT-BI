@@ -1,4 +1,4 @@
-# Orchestration du pipeline : Bronze -> Silver -> Gold -> Controle qualite
+# Orchestration : ETL (Hop) puis ELT Bronze -> Silver -> Gold -> Controle qualite
 # Usage : .\run_pipeline.ps1   (option : -Database autre_base)
 param([string]$Database = "")
 
@@ -36,6 +36,12 @@ Assert-Step "base de donnees"
 
 & $psql @conn -d $Database -c "SET client_min_messages = warning" -c "CREATE SCHEMA IF NOT EXISTS bronze; CREATE SCHEMA IF NOT EXISTS silver; CREATE SCHEMA IF NOT EXISTS gold;"
 Assert-Step "schemas"
+
+& $psql @conn -d $Database -c "SET client_min_messages = warning" -f etl\create_table.sql
+Assert-Step "table ETL"
+
+& .\run_etl.ps1 -Database $Database -Config $config
+Assert-Step "ETL (Apache Hop)"
 
 & $psql @conn -d $Database -f load_bronze.sql
 Assert-Step "1. Bronze"

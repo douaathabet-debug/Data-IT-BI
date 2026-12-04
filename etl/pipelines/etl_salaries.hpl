@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info><name>etl_salaries</name><name_sync_with_filename>Y</name_sync_with_filename><pipeline_type>Normal</pipeline_type></info>
+  <order>
+    <hop><from>Extract CSV</from><to>Supprimer colonne index</to><enabled>Y</enabled></hop>
+    <hop><from>Supprimer colonne index</from><to>Supprimer doublons</to><enabled>Y</enabled></hop>
+    <hop><from>Supprimer doublons</from><to>Filtrer lignes valides</to><enabled>Y</enabled></hop>
+    <hop><from>Filtrer lignes valides</from><to>Libelle experience</to><enabled>Y</enabled></hop>
+    <hop><from>Libelle experience</from><to>Libelle contrat</to><enabled>Y</enabled></hop>
+    <hop><from>Libelle contrat</from><to>Libelle taille</to><enabled>Y</enabled></hop>
+    <hop><from>Libelle taille</from><to>Ajouter work_mode</to><enabled>Y</enabled></hop>
+    <hop><from>Ajouter work_mode</from><to>Load PostgreSQL</to><enabled>Y</enabled></hop>
+  </order>
+  <transform><name>Extract CSV</name><type>CSVInput</type>
+    <filename>${PROJECT_HOME}/../ds_salaries.csv</filename><separator>,</separator><enclosure>"</enclosure><header>Y</header><buffer_size>50000</buffer_size><lazy_conversion>N</lazy_conversion><encoding>UTF-8</encoding>
+    <fields>
+      <field><name>idx</name><type>Integer</type><format>#</format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>work_year</name><type>Integer</type><format>#</format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>experience_level</name><type>String</type><format></format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>employment_type</name><type>String</type><format></format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>job_title</name><type>String</type><format></format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>salary</name><type>Integer</type><format>#</format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>salary_currency</name><type>String</type><format></format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>salary_in_usd</name><type>Integer</type><format>#</format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>employee_residence</name><type>String</type><format></format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>remote_ratio</name><type>Integer</type><format>#</format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>company_location</name><type>String</type><format></format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>company_size</name><type>String</type><format></format><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field>
+    </fields>
+    <GUI><xloc>80</xloc><yloc>120</yloc></GUI>
+  </transform>
+  <transform><name>Supprimer colonne index</name><type>SelectValues</type><fields>
+      <field><name>work_year</name></field>
+      <field><name>experience_level</name></field>
+      <field><name>employment_type</name></field>
+      <field><name>job_title</name></field>
+      <field><name>salary</name></field>
+      <field><name>salary_currency</name></field>
+      <field><name>salary_in_usd</name></field>
+      <field><name>employee_residence</name></field>
+      <field><name>remote_ratio</name></field>
+      <field><name>company_location</name></field>
+      <field><name>company_size</name></field>
+      <select_unspecified>N</select_unspecified></fields>
+    <GUI><xloc>240</xloc><yloc>120</yloc></GUI>
+  </transform>
+  <transform><name>Supprimer doublons</name><type>UniqueRowsByHashSet</type><store_values>Y</store_values><reject_duplicate_row>N</reject_duplicate_row><fields>
+      <field><name>work_year</name></field>
+      <field><name>experience_level</name></field>
+      <field><name>employment_type</name></field>
+      <field><name>job_title</name></field>
+      <field><name>salary</name></field>
+      <field><name>salary_currency</name></field>
+      <field><name>salary_in_usd</name></field>
+      <field><name>employee_residence</name></field>
+      <field><name>remote_ratio</name></field>
+      <field><name>company_location</name></field>
+      <field><name>company_size</name></field>
+    </fields>
+    <GUI><xloc>400</xloc><yloc>120</yloc></GUI>
+  </transform>
+  <transform><name>Filtrer lignes valides</name><type>FilterRows</type><send_true_to>Libelle experience</send_true_to><send_false_to/>
+    <compare><condition><negated>N</negated><conditions>
+      <condition><negated>N</negated><leftvalue>salary_in_usd</leftvalue><function>&gt;</function><value><name>constant</name><type>Integer</type><text>0</text><length>-1</length><precision>0</precision><isnull>N</isnull><mask>#</mask></value></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>work_year</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>experience_level</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>employment_type</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>job_title</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>salary</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>salary_currency</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>salary_in_usd</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>employee_residence</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>remote_ratio</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>company_location</leftvalue><function>IS NOT NULL</function></condition>
+      <condition><negated>N</negated><operator>AND</operator><leftvalue>company_size</leftvalue><function>IS NOT NULL</function></condition>
+    </conditions></condition></compare>
+    <GUI><xloc>560</xloc><yloc>120</yloc></GUI>
+  </transform>
+  <transform><name>Libelle experience</name><type>ValueMapper</type><field_to_use>experience_level</field_to_use><target_field></target_field><fields>
+      <field><source_value>EN</source_value><target_value>Junior</target_value></field>
+      <field><source_value>MI</source_value><target_value>Intermediate</target_value></field>
+      <field><source_value>SE</source_value><target_value>Senior</target_value></field>
+      <field><source_value>EX</source_value><target_value>Executive</target_value></field>
+    </fields>
+    <GUI><xloc>560</xloc><yloc>260</yloc></GUI>
+  </transform>
+  <transform><name>Libelle contrat</name><type>ValueMapper</type><field_to_use>employment_type</field_to_use><target_field></target_field><fields>
+      <field><source_value>FT</source_value><target_value>Full-time</target_value></field>
+      <field><source_value>PT</source_value><target_value>Part-time</target_value></field>
+      <field><source_value>CT</source_value><target_value>Contract</target_value></field>
+      <field><source_value>FL</source_value><target_value>Freelance</target_value></field>
+    </fields>
+    <GUI><xloc>400</xloc><yloc>260</yloc></GUI>
+  </transform>
+  <transform><name>Libelle taille</name><type>ValueMapper</type><field_to_use>company_size</field_to_use><target_field></target_field><fields>
+      <field><source_value>S</source_value><target_value>Small</target_value></field>
+      <field><source_value>M</source_value><target_value>Medium</target_value></field>
+      <field><source_value>L</source_value><target_value>Large</target_value></field>
+    </fields>
+    <GUI><xloc>240</xloc><yloc>260</yloc></GUI>
+  </transform>
+  <transform><name>Ajouter work_mode</name><type>ValueMapper</type><field_to_use>remote_ratio</field_to_use><target_field>work_mode</target_field><fields>
+      <field><source_value>0</source_value><target_value>On-site</target_value></field>
+      <field><source_value>50</source_value><target_value>Hybrid</target_value></field>
+      <field><source_value>100</source_value><target_value>Remote</target_value></field>
+    </fields>
+    <GUI><xloc>80</xloc><yloc>260</yloc></GUI>
+  </transform>
+  <transform><name>Load PostgreSQL</name><type>TableOutput</type><connection>jobmarket</connection><schema>silver</schema><table>salaries_etl_hop</table><commit>1000</commit><truncate>Y</truncate><ignore_errors>N</ignore_errors><use_batch>Y</use_batch><specify_fields>N</specify_fields><return_keys>N</return_keys><tablename_in_field>N</tablename_in_field><tablename_in_table>Y</tablename_in_table><fields/>
+    <GUI><xloc>80</xloc><yloc>400</yloc></GUI>
+  </transform>
+</pipeline>
