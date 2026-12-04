@@ -113,7 +113,7 @@ Contrôles (`controle_qualite`) : salaires valides, champs obligatoires renseign
 - PostgreSQL (avec `psql`) et pgAdmin
 - Docker Desktop (démarré)
 - Power BI Desktop
-- Apache Hop 2.20 et Java 21 : décompresser Hop dans `%USERPROFILE%	ools\hop` (ou définir `HOP_HOME`) et le JDK 21 dans `%USERPROFILE%	ools` (ou définir `HOP_JAVA_HOME`)
+- Apache Hop 2.20 et Java 21 : décompresser Hop dans `%USERPROFILE%\tools\hop` (ou définir `HOP_HOME`) et le JDK 21 dans `%USERPROFILE%\tools` (ou définir `HOP_JAVA_HOME`)
 
 ### 1. Récupérer le projet
 
