@@ -33,7 +33,7 @@ $connDir = "$project\metadata\rdbms"
 $connFile = "$connDir\jobmarket.json"
 New-Item -ItemType Directory -Force $connDir | Out-Null
 
-# Connexion generee depuis docker\.env, supprimee apres l'execution
+# Connexion generee depuis docker\.env (fichier local, ignore par Git), reutilisable dans hop-gui
 $connection = @{
     name = "jobmarket"
     rdbms = @{ POSTGRESQL = @{
@@ -59,7 +59,6 @@ try {
     Pop-Location
 }
 finally {
-    Remove-Item $connFile -ErrorAction SilentlyContinue
     $env:PGPASSWORD = $null
 }
 if ($code -eq 0) { Write-Host "OK : pipeline termine" -ForegroundColor Green } else { Write-Host "ECHEC : pipeline (code $code)" -ForegroundColor Red }

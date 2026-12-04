@@ -159,6 +159,8 @@ Le workflow Apache Hop `etl/pipeline_bi.hwf` enchaîne les étapes et s'arrête 
 
 `run_pipeline.ps1` prépare la connexion à partir de `docker/.env` et lance ce workflow. Le lancement est manuel : il n'y a pas de planification automatique.
 
+Pour voir le workflow dans l'interface graphique : lancer d'abord `run_pipeline.ps1` une fois (il crée le projet Hop et la connexion), ouvrir `hop-gui.bat`, choisir le projet `jobmarket_etl`, puis ouvrir `pipeline_bi.hwf`. La connexion locale (`etl/metadata/rdbms/`) contient le mot de passe : elle est ignorée par Git.
+
 ## 8. Principaux résultats
 
 - Salaire moyen : environ 110 610 USD.
