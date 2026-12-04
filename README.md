@@ -37,6 +37,64 @@ Le projet repose sur une architecture Medallion composée de trois couches :
 
 Le Data Warehouse contient quatre tables de dimensions et une table de faits.
 
+### Flux des données
+
+```mermaid
+flowchart LR
+    CSV[ds_salaries.csv] -->|psql| B[(Bronze<br/>607 lignes)]
+    B -->|dbt| S[(Silver<br/>565 lignes)]
+    S -->|SQL| G[(Gold<br/>modèle en étoile)]
+    G --> P[Power BI]
+    CSV -.->|exploration| Q[Power Query]
+```
+
+### Modèle en étoile
+
+```mermaid
+erDiagram
+    dim_temps ||--o{ fact_salaires : id_temps
+    dim_metier ||--o{ fact_salaires : id_metier
+    dim_entreprise ||--o{ fact_salaires : id_entreprise
+    dim_profil ||--o{ fact_salaires : id_profil
+    dim_temps {
+        int id_temps PK
+        int annee
+    }
+    dim_metier {
+        int id_metier PK
+        text job_title
+    }
+    dim_entreprise {
+        int id_entreprise PK
+        text company_location
+        text company_size
+    }
+    dim_profil {
+        int id_profil PK
+        text experience_level
+        text employment_type
+        text employee_residence
+        int remote_ratio
+        text work_mode
+    }
+    fact_salaires {
+        int id_salaire PK
+        int id_temps FK
+        int id_metier FK
+        int id_entreprise FK
+        int id_profil FK
+        bigint salary
+        text salary_currency
+        bigint salary_in_usd
+    }
+```
+
+### Nettoyage et qualité
+
+Nettoyage (dbt) : suppression de la colonne index et des doublons (607 → 565), exclusion des valeurs manquantes et des salaires non positifs, libellés explicites et ajout de `work_mode`.
+
+Contrôles (`controle_qualite`) : salaires valides, champs obligatoires renseignés, mode de travail valide, même nombre de lignes entre Silver et la table de faits.
+
 ## 6. Installation et exécution
 
 ### Prérequis
