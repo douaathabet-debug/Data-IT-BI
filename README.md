@@ -21,11 +21,11 @@ https://www.kaggle.com/datasets/ruchi798/data-science-job-salaries
 ## 4. Technologies utilisées
 
 - Power Query (Power BI) : exploration des données.
-- PostgreSQL, pgAdmin et psql : chargement et stockage des données.
-- Apache Hop : pipeline ETL (extraction, nettoyage, chargement).
+- PostgreSQL, pgAdmin et psql : stockage des données.
+- Apache Hop : pipelines ETL et chargement Bronze.
 - dbt : transformations ELT en SQL et contrôle de qualité.
 - Docker : exécution de dbt.
-- PowerShell : orchestration du pipeline.
+- Apache Hop Workflow : orchestration du pipeline (lancé par un script PowerShell).
 - Power BI et DAX : visualisation et analyse décisionnelle.
 - GitHub : gestion du code source.
 
@@ -51,7 +51,7 @@ Les deux tables Silver contiennent les mêmes 565 lignes.
 ```mermaid
 flowchart LR
     CSV[ds_salaries.csv] -->|ETL Apache Hop| H[(Silver ETL<br/>565 lignes)]
-    CSV -->|psql| B[(Bronze<br/>607 lignes)]
+    CSV -->|Apache Hop| B[(Bronze<br/>607 lignes)]
     B -->|dbt| S[(Silver<br/>565 lignes)]
     S -->|SQL| G[(Gold<br/>modèle en étoile)]
     G --> P[Power BI]
@@ -148,15 +148,16 @@ Ouvrir `Dashboard_Data_IT.pbix` dans Power BI Desktop et actualiser.
 
 ## 7. Orchestration
 
-`run_pipeline.ps1` enchaîne les étapes et s'arrête à la première erreur :
+Le workflow Apache Hop `etl/pipeline_bi.hwf` enchaîne les étapes et s'arrête à la première erreur :
 
-1. ETL : pipeline Apache Hop (`etl/pipelines/etl_salaries.hpl`).
-2. Bronze : chargement du CSV (`load_bronze.sql`).
-3. Silver : transformation dbt (`salaries_elt`).
-4. Gold : modèle en étoile (`create_dw.sql`, `populate_dw.sql`).
-5. Contrôle de qualité : test dbt (`controle_qualite`).
+1. Préparation des schémas et des tables.
+2. ETL : `pipelines/etl_salaries.hpl`.
+3. Bronze : `pipelines/bronze_load.hpl`.
+4. Silver : transformation dbt (`salaries_elt`).
+5. Gold : modèle en étoile (`create_dw.sql`, `populate_dw.sql`).
+6. Contrôle de qualité : test dbt (`controle_qualite`).
 
-Le lancement est manuel : il n'y a pas de planification automatique.
+`run_pipeline.ps1` prépare la connexion à partir de `docker/.env` et lance ce workflow. Le lancement est manuel : il n'y a pas de planification automatique.
 
 ## 8. Principaux résultats
 

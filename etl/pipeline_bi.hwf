@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workflow>
+  <name>pipeline_bi</name>
+  <name_sync_with_filename>Y</name_sync_with_filename>
+  <parameters><parameter><name>DB_NAME</name><default_value>jobmarket_dw</default_value><description/></parameter></parameters>
+  <actions>
+    <action><name>Start</name><type>SPECIAL</type><repeat>N</repeat><schedulerType>0</schedulerType><parallel>N</parallel><xloc>96</xloc><yloc>128</yloc></action>
+    <action><name>Schemas</name><type>SQL</type><sql>CREATE SCHEMA IF NOT EXISTS bronze; CREATE SCHEMA IF NOT EXISTS silver; CREATE SCHEMA IF NOT EXISTS gold;</sql><connection>jobmarket</connection><useVariableSubstitution>N</useVariableSubstitution><sqlfromfile>N</sqlfromfile><sqlfilename></sqlfilename><sendOneStatement>Y</sendOneStatement><parallel>N</parallel><xloc>256</xloc><yloc>128</yloc></action>
+    <action><name>Table ETL</name><type>SQL</type><sql></sql><connection>jobmarket</connection><useVariableSubstitution>N</useVariableSubstitution><sqlfromfile>Y</sqlfromfile><sqlfilename>${PROJECT_HOME}/create_table.sql</sqlfilename><sendOneStatement>Y</sendOneStatement><parallel>N</parallel><xloc>416</xloc><yloc>128</yloc></action>
+    <action><name>ETL</name><type>PIPELINE</type><filename>${PROJECT_HOME}/pipelines/etl_salaries.hpl</filename><run_configuration>local</run_configuration><wait_until_finished>Y</wait_until_finished><loglevel>Basic</loglevel><parameters><pass_all_parameters>Y</pass_all_parameters></parameters><parallel>N</parallel><xloc>576</xloc><yloc>128</yloc></action>
+    <action><name>Table Bronze</name><type>SQL</type><sql>CREATE TABLE IF NOT EXISTS bronze.salaries_raw_tool (idx int, work_year int, experience_level text, employment_type text, job_title text, salary bigint, salary_currency text, salary_in_usd bigint, employee_residence text, remote_ratio int, company_location text, company_size text);</sql><connection>jobmarket</connection><useVariableSubstitution>N</useVariableSubstitution><sqlfromfile>N</sqlfromfile><sqlfilename></sqlfilename><sendOneStatement>Y</sendOneStatement><parallel>N</parallel><xloc>736</xloc><yloc>128</yloc></action>
+    <action><name>Bronze</name><type>PIPELINE</type><filename>${PROJECT_HOME}/pipelines/bronze_load.hpl</filename><run_configuration>local</run_configuration><wait_until_finished>Y</wait_until_finished><loglevel>Basic</loglevel><parameters><pass_all_parameters>Y</pass_all_parameters></parameters><parallel>N</parallel><xloc>736</xloc><yloc>288</yloc></action>
+    <action><name>Silver dbt</name><type>SHELL</type><work_directory>${PROJECT_HOME}/..</work_directory><insertScript>Y</insertScript><script>docker compose -f docker/docker-compose.yml run --rm -e DB_NAME=${DB_NAME} dbt run --select salaries_elt</script><loglevel>Basic</loglevel><parallel>N</parallel><xloc>576</xloc><yloc>288</yloc></action>
+    <action><name>Gold tables</name><type>SQL</type><sql></sql><connection>jobmarket</connection><useVariableSubstitution>N</useVariableSubstitution><sqlfromfile>Y</sqlfromfile><sqlfilename>${PROJECT_HOME}/../create_dw.sql</sqlfilename><sendOneStatement>Y</sendOneStatement><parallel>N</parallel><xloc>416</xloc><yloc>288</yloc></action>
+    <action><name>Gold chargement</name><type>SQL</type><sql></sql><connection>jobmarket</connection><useVariableSubstitution>N</useVariableSubstitution><sqlfromfile>Y</sqlfromfile><sqlfilename>${PROJECT_HOME}/../populate_dw.sql</sqlfilename><sendOneStatement>Y</sendOneStatement><parallel>N</parallel><xloc>256</xloc><yloc>288</yloc></action>
+    <action><name>Controle qualite</name><type>SHELL</type><work_directory>${PROJECT_HOME}/..</work_directory><insertScript>Y</insertScript><script>docker compose -f docker/docker-compose.yml run --rm -e DB_NAME=${DB_NAME} dbt test --select controle_qualite</script><loglevel>Basic</loglevel><parallel>N</parallel><xloc>96</xloc><yloc>288</yloc></action>
+    <action><name>Succes</name><type>SUCCESS</type><parallel>N</parallel><xloc>96</xloc><yloc>432</yloc></action>
+  </actions>
+  <hops>
+    <hop><from>Start</from><to>Schemas</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop>
+    <hop><from>Schemas</from><to>Table ETL</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Table ETL</from><to>ETL</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>ETL</from><to>Table Bronze</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Table Bronze</from><to>Bronze</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Bronze</from><to>Silver dbt</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Silver dbt</from><to>Gold tables</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Gold tables</from><to>Gold chargement</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Gold chargement</from><to>Controle qualite</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Controle qualite</from><to>Succes</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+  </hops>
+</workflow>
