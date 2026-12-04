@@ -20,11 +20,10 @@ https://www.kaggle.com/datasets/ruchi798/data-science-job-salaries
 
 ## 4. Technologies utilisées
 
-- Python et Pandas : exploration et nettoyage.
-- PostgreSQL et pgAdmin : stockage des données.
-- dbt : transformations ELT et tests de qualité.
-- Docker : conteneurisation.
-- Apache Airflow : orchestration du pipeline.
+- Power Query (Power BI) : exploration des données.
+- PostgreSQL, pgAdmin et psql : chargement et stockage des données.
+- dbt : transformations ELT en SQL et contrôle de qualité.
+- Docker : exécution de dbt.
 - Power BI et DAX : visualisation et analyse décisionnelle.
 - GitHub : gestion du code source.
 
@@ -32,9 +31,9 @@ https://www.kaggle.com/datasets/ruchi798/data-science-job-salaries
 
 Le projet repose sur une architecture Medallion composée de trois couches :
 
-- Bronze : données brutes.
-- Silver : données nettoyées par ETL et ELT.
-- Gold : données structurées dans un modèle en étoile.
+- Bronze : données brutes (`bronze.salaries_raw_tool`).
+- Silver : données nettoyées par dbt (`silver.salaries_elt`).
+- Gold : modèle en étoile.
 
 Le Data Warehouse contient quatre tables de dimensions et une table de faits.
 
@@ -42,43 +41,33 @@ Le Data Warehouse contient quatre tables de dimensions et une table de faits.
 
 ### Prérequis
 
-Installer Python, PostgreSQL, Docker Desktop et Power BI Desktop.
+PostgreSQL, Docker Desktop et Power BI Desktop.
 
-Installer les bibliothèques Python :
+Créer la base `jobmarket_dw` et les schémas `bronze`, `silver` et `gold`.
 
-`python -m pip install pandas sqlalchemy pg8000`
+Dans le dossier `airflow`, créer un fichier `.env` contenant DB_HOST, DB_PORT, DB_NAME, DB_USER et DB_PASSWORD. Pour Docker, utiliser `host.docker.internal` comme DB_HOST.
 
-Créer la base PostgreSQL `jobmarket_dw` et les schémas `bronze`, `silver` et `gold`.
+## 7. Étapes du pipeline
 
-Dans le dossier airflow, créer un fichier `.env` contenant les variables DB_HOST, DB_PORT, DB_NAME, DB_USER et DB_PASSWORD.
+Les étapes sont lancées manuellement, dans cet ordre, depuis la racine du projet.
 
-Pour Docker, utiliser `host.docker.internal` comme DB_HOST.
+1. Bronze :
 
-Configurer le profil dbt dans `airflow/dbt_config/profiles.yml` en utilisant les variables d'environnement.
+       psql -h localhost -U postgres -d jobmarket_dw -v ON_ERROR_STOP=1 -f load_bronze.sql
 
-Depuis le dossier airflow, exécuter :
+2. Silver :
 
-`docker compose up -d --build`
+       docker compose -f airflow/docker-compose.yml run --rm --no-deps --entrypoint /home/airflow/bi-venv/bin/dbt airflow run --select salaries_elt --project-dir /opt/project/jobmarket_bi --profiles-dir /opt/project/airflow/dbt_config
 
-Accéder à Apache Airflow :
+3. Gold :
 
-http://localhost:8080
+       psql -h localhost -U postgres -d jobmarket_dw -v ON_ERROR_STOP=1 -f create_dw.sql -f populate_dw.sql
 
-Activer et déclencher le DAG `jobmarket_pipeline`.
+4. Contrôle de qualité :
 
-Ouvrir ensuite `Dashboard_Data_IT.pbix` dans Power BI Desktop et actualiser les données depuis PostgreSQL.
+       docker compose -f airflow/docker-compose.yml run --rm --no-deps --entrypoint /home/airflow/bi-venv/bin/dbt airflow test --select controle_qualite --project-dir /opt/project/jobmarket_bi --profiles-dir /opt/project/airflow/dbt_config
 
-## 7. Automatisation
-
-Le pipeline Airflow contient cinq tâches :
-
-1. Extraction et nettoyage.
-2. Chargement dans PostgreSQL.
-3. Transformation avec dbt.
-4. Alimentation du Data Warehouse.
-5. Contrôle de qualité.
-
-Les cinq tâches ont été exécutées avec succès.
+5. Ouvrir `Dashboard_Data_IT.pbix` et actualiser.
 
 ## 8. Principaux résultats
 

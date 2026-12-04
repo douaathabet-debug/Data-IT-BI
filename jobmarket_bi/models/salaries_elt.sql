@@ -42,7 +42,7 @@ SELECT DISTINCT
         WHEN 100 THEN 'Remote'
     END AS work_mode
 
-FROM bronze.salaries_raw
+FROM bronze.salaries_raw_tool
 
 WHERE salary_in_usd > 0
 AND work_year IS NOT NULL
