@@ -146,9 +146,13 @@ Le script crée la base et les schémas s'ils n'existent pas.
 
 Ouvrir `Dashboard_Data_IT.pbix` dans Power BI Desktop et actualiser.
 
+![Tableau de bord Power BI](images/dashboard.png)
+
 ## 7. Orchestration
 
 Le workflow Apache Hop `etl/pipeline_bi.hwf` enchaîne les étapes et s'arrête à la première erreur :
+
+![Workflow Apache Hop exécuté avec succès](images/workflow_hop.png)
 
 1. Préparation des schémas et des tables.
 2. ETL : `pipelines/etl_salaries.hpl`.
